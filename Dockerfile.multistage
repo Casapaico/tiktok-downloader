@@ -1,0 +1,19 @@
+FROM python:3.11-alpine AS builder
+RUN apk add --no-cache gcc musl-dev linux-headers
+WORKDIR /build
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.11-alpine
+LABEL maintainer="jfarfan@ejemplo.com"
+LABEL description="TikTok Downloader - version multistage"
+RUN apk add --no-cache ffmpeg
+WORKDIR /app
+COPY --from=builder /install /usr/local
+COPY app.py .
+RUN adduser -D appuser && mkdir -p /tmp/downloads && chown -R appuser /app /tmp/downloads
+USER appuser
+EXPOSE 5000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000')" || exit 1
+CMD ["python", "app.py"]

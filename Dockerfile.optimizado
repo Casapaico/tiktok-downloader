@@ -1,0 +1,14 @@
+FROM python:3.11-alpine
+LABEL maintainer="jfarfan@ejemplo.com"
+LABEL description="TikTok Downloader - version optimizada Alpine"
+RUN apk add --no-cache ffmpeg gcc musl-dev linux-headers
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+RUN adduser -D appuser && mkdir -p /tmp/downloads && chown -R appuser /app /tmp/downloads
+USER appuser
+EXPOSE 5000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000')" || exit 1
+CMD ["python", "app.py"]
